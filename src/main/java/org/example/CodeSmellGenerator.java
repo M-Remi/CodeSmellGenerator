@@ -1,4 +1,5 @@
 package org.example;
+
 import java.util.*;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -12,27 +13,30 @@ public class CodeSmellGenerator {
         System.out.println("Options: long_method, long_parameter, feature_envy, refuse_bequest");
         String smellType = scanner.nextLine();
 
-        System.out.print("Enter number of smells to generate: ");
-        int count = scanner.nextInt();
+        System.out.print("Enter starting number of smells: ");
+        int startCount = scanner.nextInt();
         scanner.nextLine(); // consume newline
 
-        String generatedCode = generateClass(smellType, count);
+        int maxLimit = 3000;
 
-        System.out.println("\n===== Generated Code =====\n");
-        System.out.println(generatedCode);
-
-        // Save option
-        System.out.print("\nDo you want to save to a file? (yes/no): ");
-        String saveOption = scanner.nextLine();
-
-        if (saveOption.equalsIgnoreCase("yes")) {
-            System.out.print("Enter file name (e.g., Output.java or output.txt): ");
-            String fileName = scanner.nextLine();
-
-            saveToFile(fileName, generatedCode);
+        if (startCount > maxLimit) {
+            System.out.println("Starting count cannot be greater than 3000.");
+            return;
         }
 
-        System.out.println("\nDone.");
+        // Loop from starting count to 3000, increasing by 50
+        for (int current = startCount; current <= maxLimit; current += 50) {
+
+            String generatedCode = generateClass(smellType, current);
+
+            String fileName = smellType + "_" + current + ".java";
+
+            saveToFile(fileName, generatedCode);
+
+            System.out.println("Generated file: " + fileName);
+        }
+
+        System.out.println("\nAll files generated successfully up to 3000.");
     }
 
     // ---------------- CLASS GENERATION ----------------
@@ -63,7 +67,7 @@ public class CodeSmellGenerator {
 
         sb.append("}\n");
 
-        // Helper classes (simple, no complexity)
+        // Helper class for Feature Envy
         if (smellType.equalsIgnoreCase("feature_envy")) {
             sb.append("\nclass Helper {\n");
             sb.append("    public int a = 5;\n");
@@ -72,6 +76,7 @@ public class CodeSmellGenerator {
             sb.append("}\n");
         }
 
+        // Parent class for Refused Bequest
         if (smellType.equalsIgnoreCase("refuse_bequest")) {
             sb.append("\nclass Parent {\n");
             sb.append("    public void inheritedMethod() {\n");
@@ -85,7 +90,7 @@ public class CodeSmellGenerator {
 
     // ---------------- SMELL GENERATORS ----------------
 
-    // Long Method (>=35 lines, LOW complexity)
+    // Long Method (>=40 lines, simple logic)
     private static String generateLongMethod(int index) {
         StringBuilder sb = new StringBuilder();
 
@@ -101,23 +106,25 @@ public class CodeSmellGenerator {
         return sb.toString();
     }
 
-    // Long Parameter List (simple logic only)
+    // Long Parameter List
     private static String generateLongParameterMethod(int index) {
         return "    public void longParameterMethod" + index +
-                "(int a, char sex, char lm, short ff, String aa, String ab, String cd,  int b1, int c1, int d1, int e1, int b, int c, int d, int e, int f, int g, int h) {";
+                "(int a, char sex, char lm, short ff, String aa, String ab, String cd, int b1, int c1, int d1, int e1, int b, int c, int d, int e, int f, int g, int h) {\n" +
+                "        System.out.println(\"Too many parameters\");\n" +
+                "    }\n\n";
     }
 
-    // Feature Envy (simple field access only)
+    // Feature Envy
     private static String generateFeatureEnvyMethod(int index) {
         return "    public int featureEnvyMethod" + index + "(Helper helper) {\n" +
                 "        int result = helper.a + helper.b + helper.c;\n" +
-                "         result -= helper.a + helper.b + helper.c;\n" +
-                "         result += helper.a + helper.b + helper.c;\n" +
+                "        result -= helper.a + helper.b + helper.c;\n" +
+                "        result += helper.a + helper.b + helper.c;\n" +
                 "        return result;\n" +
                 "    }\n\n";
     }
 
-    // Refuse Bequest (override but not using parent behavior)
+    // Refused Bequest
     private static String generateRefuseBequest(int index) {
         return "    static class Child" + index + " extends Parent {\n" +
                 "        @Override\n" +
@@ -132,7 +139,6 @@ public class CodeSmellGenerator {
     private static void saveToFile(String fileName, String content) {
         try (FileWriter writer = new FileWriter(fileName)) {
             writer.write(content);
-            System.out.println("File saved successfully to " + fileName);
         } catch (IOException e) {
             System.out.println("Error saving file: " + e.getMessage());
         }
